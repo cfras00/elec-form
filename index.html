@@ -474,7 +474,7 @@ body.ipv-on #invWrap{display:block;position:fixed;inset:0;z-index:40;background:
 .iv-to{display:flex;gap:10mm;margin:5mm 0}.iv-to>div{flex:1}.iv-lb{font-size:8.5pt;text-transform:uppercase;letter-spacing:.6px;color:#555;margin-bottom:1mm}
 .iv-tb{width:100%;border-collapse:collapse;margin-top:2mm}.iv-tb th{background:#e6f0e8;text-align:left;padding:1.8mm 2mm;border-bottom:.3mm solid #2f6b3a}.iv-tb th.r{text-align:right}.iv-tb td{padding:1.5mm 2mm;border-bottom:.2mm solid #ccc;vertical-align:top}.iv-tb tr.h td{font-weight:700;background:#f5f8f5;color:#2f6b3a;padding:1.2mm 2mm}
 .iv-tb tr{break-inside:avoid}.iv-tot{display:flex;justify-content:flex-end;margin-top:4mm;break-inside:avoid}.iv-tot table{min-width:70mm;border-collapse:collapse}.iv-tot td{padding:1mm 2mm}.iv-tot tr.g td{font-weight:700;font-size:12pt;border-top:.3mm solid #2f6b3a}
-.iv-n{margin-top:5mm}.iv-pay{margin-top:6mm;border:.3mm solid #999;padding:3mm;break-inside:avoid}.iv-ft{margin-top:6mm;text-align:center;font-size:9pt;color:#444}
+.iv-n{margin-top:5mm}.iv-pay{margin-top:6mm;border:.3mm solid #999;padding:3mm;break-inside:avoid}.iv-ft{margin-top:6mm;text-align:center;font-size:9pt;color:#444}.iv-ref{margin-bottom:2mm;font-weight:700;color:#2f6b3a;font-size:10pt}
 @media print{
  body.inv-on #invWrap{display:block!important;position:static!important;background:#fff!important;overflow:visible!important;padding:0!important}
  body.inv-on #invWrap .ivbar{display:none!important}
@@ -1200,7 +1200,9 @@ const CHANGES=[
  {v:63,t:['New JSA tab: fill in a Job Safety Analysis and save it as a PDF that matches your paper form. Pick job locations from a list, start from starter JSAs (new DPP, replace DPP, replace oven, light fittings) or save your own templates']},
  {v:64,t:['JSA: team defaults to Cameron F with tap-to-add names, draw your signature with your name printed above it, saved JSAs list (open, duplicate, delete), step library, and new starters (switchboard, smoke alarms, ceiling fan, outdoor power point, EV charger, fault finding, fault find dishwasher, RCD testing, test and tag)','JSA can be linked to a verification job and printed after the record. JSAs are included in backups and Drive sync','PDF dates now print day-first (dd/mm/yyyy) and the signature time prints in 24h','Copy from above now also copies the PE method, cable sizes and the No RCD choice']},
  {v:65,t:['New starter JSA: RCD testing']},
- {v:66,t:['New Invoices tab for your lawn business: auto-numbered invoices, quick job list, hours x hourly rate, materials worked out from your hours (fuel, wear), saved customers, paid/unpaid tracking, PDF, and CSV export. No GST charged. Included in backups and Drive sync']}];
+ {v:66,t:['New Invoices tab for your lawn business: auto-numbered invoices, quick job list, hours x hourly rate, materials worked out from your hours (fuel, wear), saved customers, paid/unpaid tracking, PDF, and CSV export. No GST charged. Included in backups and Drive sync']},
+ {v:67,t:['Invoices: saved customers remember their usual job, hours and price, and can repeat every X days (a Due for a visit list appears at the top)','Invoices: charge a customer by hours or a fixed price per job']},
+ {v:68,t:['Invoices: equipment log with service hours for each machine (mower, trimmer, blower, hedger) that fills in from your invoices','Invoices: profit per job and per hour, plus profit this month','Invoices: thank-you / review text, payment reminder text, and an optional referral line on the invoice']}];
 const wnCur=()=>parseInt(String(APP_VERSION).replace(/\D/g,''),10)||0;
 function wnHtml(list){return list.slice().reverse().map(c=>`<div style="margin:8px 0"><b>Update ${c.v}</b><ul style="margin:4px 0 0">${c.t.map(x=>'<li>'+esc(x)+'</li>').join('')}</ul></div>`).join('')}
 function showWN(all){const last=all?0:LS.get('ev_wn',23);const list=CHANGES.filter(c=>c.v>last);if(!list.length&&!all)return;$('#wnl').innerHTML=wnHtml(list.length?list:CHANGES);const mt=document.querySelector('#wn .mt');if(mt)mt.textContent=all?'What\'s new & tour':'What\'s new';$('#wn').hidden=false}
@@ -1309,7 +1311,7 @@ $('#eodDate').onchange=eodShow;
 $('#eodClose').onclick=()=>{$('#eod').hidden=true};
 $('#eodList').onclick=e=>{const b=e.target.closest('[data-a=eopen]');if(!b)return;const id=b.closest('.jrow').dataset.id,j=LS.get(JK,{});if(!j[id])return;state=Object.assign({},j[id].state);LS.set('ev_state',state);init();$('#eod').hidden=true;toast('Job opened')};
 $('#forceUpd').onclick=async()=>{toast('Updating…');try{const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.unregister()));const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}catch(e){}location.reload()};
-const APP_VERSION='v66'; // keep in step with VERSION in sw.js
+const APP_VERSION='v68'; // keep in step with VERSION in sw.js
 $('#appver').textContent=APP_VERSION;
 const netTxt=()=>{$('#net').textContent=navigator.onLine?'online':'offline (everything still works)'};
 addEventListener('online',netTxt);addEventListener('offline',netTxt);netTxt();
@@ -1641,17 +1643,17 @@ const WORKS=['Mowed front lawn','Mowed rear lawn','Mowed lawns (front and rear)'
 const MATS=[
  ['Fuel - mower (petrol)','L',2.10,'hr',0.8],['Fuel mix - whipper snipper / blower / hedge trimmer','L',2.60,'hr',0.4],['Equipment wear (blades, line, servicing)','hr',2.50,'hr',1],
  ['Trimmer line','m',0.15,'man',0],['Weed spray (mixed)','L',1.50,'man',0],['Lawn fertiliser','kg',3.00,'man',0],['Mulch','bag',9.00,'man',0],['Green waste bags','each',1.50,'man',0],['Tip / dump fee','load',15.00,'man',0],['Travel','km',0.85,'man',0]];
-const D0=()=>({updated:0,next:1,prefix:'INV-',pad:4,biz:'',trade:'',abn:'',phone:'',email:'',addr:'',bsb:'',acc:'',accName:'',payid:'',payNote:'Cash or bank transfer accepted.',terms:7,rate:50,markup:0,gstNote:'Not registered for GST. No GST has been charged.',footer:'Thank you for your business.',works:WORKS.map(t=>({t,p:0})),mats:MATS.map(m=>({id:nid(),n:m[0],u:m[1],c:m[2],mode:m[3],q:m[4]})),clients:[]});
-let D=Object.assign(D0(),LS.get(DK,{}));if(!Array.isArray(D.works))D.works=D0().works;if(!Array.isArray(D.mats))D.mats=D0().mats;if(!Array.isArray(D.clients))D.clients=[];
+const D0=()=>({updated:0,next:1,prefix:'INV-',pad:4,biz:'',trade:'',abn:'',phone:'',email:'',addr:'',bsb:'',acc:'',accName:'',payid:'',payNote:'Cash or bank transfer accepted.',terms:7,rate:50,markup:0,gstNote:'Not registered for GST. No GST has been charged.',footer:'Thank you for your business.',works:WORKS.map(t=>({t,p:0})),mats:MATS.map(m=>({id:nid(),n:m[0],u:m[1],c:m[2],mode:m[3],q:m[4]})),clients:[],reviewLink:'',referral:'',equip:[['Mower',25],['Whipper snipper',25],['Blower',50],['Hedge trimmer',25]].map(e=>({id:nid(),n:e[0],every:e[1],base:0,last:0,log:[]}))});
+let D=Object.assign(D0(),LS.get(DK,{}));if(!Array.isArray(D.works))D.works=D0().works;if(!Array.isArray(D.mats))D.mats=D0().mats;if(!Array.isArray(D.clients))D.clients=[];if(!Array.isArray(D.equip))D.equip=D0().equip;if(!D.updated&&!D.trade)D.trade='Fresh Cut Lawn & Garden';
 const saveD=()=>{D.updated=Date.now();LS.set(DK,D)};
-const NEWI=()=>({id:nid(),no:'',date:today(),due:'',client:{name:'',phone:'',email:'',addr:''},site:'',jobDate:today(),works:[],hours:0,rate:D.rate,markup:D.markup,mats:D.mats.map(m=>({id:m.id,n:m.n,u:m.u,c:m.c,mode:m.mode,q:m.q,qty:m.mode==='job'?m.q:0,on:m.mode==='hr',manual:false})),extras:[],discount:0,combine:false,notes:'',status:'unpaid',method:'cash',paidOn:'',updated:0});
+const NEWI=()=>({id:nid(),no:'',date:today(),due:'',client:{name:'',phone:'',email:'',addr:''},site:'',jobDate:today(),works:[],hours:0,rate:D.rate,pmode:'hourly',fixed:0,eq:{},markup:D.markup,mats:D.mats.map(m=>({id:m.id,n:m.n,u:m.u,c:m.c,mode:m.mode,q:m.q,qty:m.mode==='job'?m.q:0,on:m.mode==='hr',manual:false})),extras:[],discount:0,combine:false,notes:'',status:'unpaid',method:'cash',paidOn:'',updated:0});
 let I=Object.assign(NEWI(),LS.get(CK,{}));if(!I.client)I.client={name:'',phone:'',email:'',addr:''};
 const numNext=()=>D.prefix+String(D.next).padStart(+D.pad||1,'0');
 const dueOf=x=>x.due||addDays(x.date,D.terms);
 function has(x){x=x||I;return !!(x.works.length||+x.hours||x.client.name||x.extras.length||x.mats.some(m=>m.on&&+m.qty>0))}
 function assignNo(){if(!I.no){I.no=numNext();D.next++;saveD()}}
 function persist(force){I.updated=Date.now();if(has()||force)assignNo();LS.set(CK,I);if(has()||force){const a=LS.get(SK,{});a[I.id]=JSON.parse(JSON.stringify(I));LS.set(SK,a)}}
-function calc(x){const mk=1+(+(x.markup==null?D.markup:x.markup)||0)/100;const works=R2(x.works.reduce((a,w)=>a+(+w.p||0),0));const labour=R2((+x.hours||0)*(+x.rate||0));
+function calc(x){const mk=1+(+(x.markup==null?D.markup:x.markup)||0)/100;const works=R2(x.works.reduce((a,w)=>a+(+w.p||0),0));const labour=x.pmode==='fixed'?R2(+x.fixed||0):R2((+x.hours||0)*(+x.rate||0));
  const mats=x.mats.filter(m=>m.on&&+m.qty>0).map(m=>({n:m.n,u:m.u,qty:+m.qty,unit:R2(m.c*mk),amt:R2(m.qty*m.c*mk),cost:R2(m.qty*m.c)}));
  const matT=R2(mats.reduce((a,m)=>a+m.amt,0)),matC=R2(mats.reduce((a,m)=>a+m.cost,0));const ex=R2(x.extras.reduce((a,w)=>a+(+w.p||0),0));
  const sub=R2(works+labour+matT+ex),disc=R2(Math.min(+x.discount||0,sub));return {works,labour,mats,matT,matC,ex,sub,disc,total:R2(sub-disc)}}
@@ -1660,7 +1662,7 @@ function autoQty(){I.mats.forEach(m=>{if(m.manual)return;if(m.mode==='hr')m.qty=
 function sheetHtml(x){const c=calc(x),cl=x.client||{};const biz=D.trade||D.biz;
  const rows=[];
  if(x.works.length){rows.push(`<tr class="h"><td colspan="4">Works completed</td></tr>`);x.works.forEach(w=>rows.push(`<tr><td>${E(w.t)}</td><td></td><td></td><td class="r">${+w.p?$m(w.p):''}</td></tr>`))}
- const ch=[];if(+x.hours)ch.push(`<tr><td>Labour</td><td class="r">${R2(x.hours)} hrs</td><td class="r">${$m(x.rate)}/hr</td><td class="r">${$m(c.labour)}</td></tr>`);
+ const ch=[];if(x.pmode==='fixed'){if(c.labour)ch.push(`<tr><td>Lawn and garden service (fixed price)</td><td></td><td></td><td class="r">${$m(c.labour)}</td></tr>`)}else if(+x.hours)ch.push(`<tr><td>Labour</td><td class="r">${R2(x.hours)} hrs</td><td class="r">${$m(x.rate)}/hr</td><td class="r">${$m(c.labour)}</td></tr>`);
  if(c.mats.length){if(x.combine)ch.push(`<tr><td>Materials and consumables</td><td></td><td></td><td class="r">${$m(c.matT)}</td></tr>`);else c.mats.forEach(m=>ch.push(`<tr><td>${E(m.n)}</td><td class="r">${R2(m.qty)} ${E(m.u)}</td><td class="r">${$m(m.unit)}</td><td class="r">${$m(m.amt)}</td></tr>`))}
  x.extras.forEach(w=>{if(w.t||+w.p)ch.push(`<tr><td>${E(w.t)}</td><td></td><td></td><td class="r">${$m(w.p)}</td></tr>`)});
  if(ch.length){rows.push(`<tr class="h"><td colspan="4">Charges</td></tr>`);rows.push(...ch)}
@@ -1674,20 +1676,23 @@ function sheetHtml(x){const c=calc(x),cl=x.client||{};const biz=D.trade||D.biz;
 <div class="iv-tot"><table>${c.disc?`<tr><td>Subtotal</td><td class="r">${$m(c.sub)}</td></tr><tr><td>Discount</td><td class="r">-${$m(c.disc)}</td></tr>`:''}<tr class="g"><td>Total</td><td class="r">${$m(c.total)}</td></tr>${paid?`<tr><td>Paid${x.paidOn?' '+fd(x.paidOn):''}${x.method?' ('+E(x.method)+')':''}</td><td class="r">-${$m(c.total)}</td></tr>`:''}<tr class="g"><td>Amount due</td><td class="r">${paid?$m(0):$m(c.total)}</td></tr></table></div>
 ${x.notes?`<div class="iv-n"><b>Notes</b><br>${E(x.notes).replace(/\n/g,'<br>')}</div>`:''}
 <div class="iv-pay"><div class="iv-lb">How to pay</div>${D.payNote?`<div>${E(D.payNote)}</div>`:''}${bank?`<div>Bank transfer: ${bank}</div>`:''}${D.payid?`<div>PayID: ${E(D.payid)}</div>`:''}<div>Please use <b>${E(x.no||numNext())}</b> as the payment reference.</div></div>
-<div class="iv-ft">${D.gstNote?E(D.gstNote)+'<br>':''}${E(D.footer)}</div>`}
+<div class="iv-ft">${D.referral?`<div class="iv-ref">${E(D.referral)}</div>`:''}${D.gstNote?E(D.gstNote)+'<br>':''}${E(D.footer)}</div>`}
 function renderSheet(x){$('#invSheet').innerHTML=sheetHtml(x||I)}
 // ---------- editor ----------
 const chk=(c,o)=>c?' checked':'';
 function build(){$('#inv').innerHTML=`<h1>Invoices</h1>
 <div class="sub"><span>Auto-numbered invoices for your lawn business. Everything saves as you go.</span></div>
-<div class="row jbtns"><button class="s" id="iSaved">Saved invoices</button><button class="s" id="iNew">New invoice</button><button class="s" id="iSet">Business settings</button></div>
+<div class="row jbtns"><button class="s" id="iSaved">Saved invoices</button><button class="s" id="iNew">New invoice</button><button class="s" id="iSet">Business settings</button><button class="s" id="iEqLog">Equipment log</button></div>
+<div id="iSoon"></div>
 <div class="sec">Invoice</div>
 <div class="row"><label class="f">Invoice no.<input type="text" data-f="no" id="iNo"></label><label class="f">Invoice date<input type="date" data-f="date"></label><label class="f">Due date<input type="date" data-f="due" id="iDue"></label></div>
 <div class="sec">Customer</div>
 <div class="row"><label class="f" style="flex:2">Saved customers<select id="iCsel"></select></label></div>
 <div class="row"><label class="f">Name<input type="text" data-c="name"></label><label class="f">Phone<input type="text" data-c="phone" inputmode="tel"></label></div>
 <div class="row"><label class="f">Email<input type="text" data-c="email" inputmode="email"></label><label class="f">Address<input type="text" data-c="addr"></label></div>
-<div class="row jbtns"><button class="s" id="iCsave">Save customer</button><button class="s" id="iCdel">Remove saved customer</button></div>
+<div class="row"><label class="f">Repeats every (days, optional)<input type="number" min="0" inputmode="numeric" id="iEvery" placeholder="e.g. 14"></label></div>
+<div class="note">Save customer also remembers this job (works, hours, price) as their usual job.</div>
+<div class="row jbtns"><button class="s" id="iCsave">Save customer + usual job</button><button class="s" id="iCdel">Remove saved customer</button></div>
 <div class="row"><label class="f" style="flex:2">Job site address<input type="text" data-f="site"></label><label class="f">Date of work<input type="date" data-f="jobDate"></label></div>
 <div class="row jbtns"><button class="s" id="iSame">Job site same as customer address</button></div>
 <div class="sec">Works completed</div>
@@ -1695,8 +1700,13 @@ function build(){$('#inv').innerHTML=`<h1>Invoices</h1>
 <div id="iWorks"></div>
 <div class="row jbtns"><input type="text" id="iCus" placeholder="Other job (type and add)" style="flex:1;min-width:140px"><button class="s" id="iCusAdd">Add</button><button class="s" id="iWedit">Edit quick list</button></div>
 <div class="sec">Labour</div>
-<div class="row"><label class="f">Hours worked<input type="number" step="0.25" min="0" inputmode="decimal" data-f="hours" id="iHrs"></label><label class="f">Rate per hour ($)<input type="number" step="0.5" min="0" inputmode="decimal" data-f="rate"></label></div>
+<div class="row"><label class="f" style="flex:2">Charge this customer by<select data-f="pmode"><option value="hourly">Hours worked × hourly rate</option><option value="fixed">Fixed price for the job</option></select></label></div>
+<div class="row"><label class="f">Hours worked<input type="number" step="0.25" min="0" inputmode="decimal" data-f="hours" id="iHrs"></label><label class="f" id="iRateW">Rate per hour ($)<input type="number" step="0.5" min="0" inputmode="decimal" data-f="rate"></label><label class="f" id="iFixW" hidden>Fixed price ($)<input type="number" step="0.5" min="0" inputmode="decimal" data-f="fixed"></label></div>
+<div class="note" id="iHrNote"></div>
 <div class="row jbtns"><button class="s" data-hr="-0.5">-0.5 hr</button><button class="s" data-hr="0.5">+0.5 hr</button><button class="s" data-hr="1">+1 hr</button><span class="note" id="iLab"></span></div>
+<div class="sec">Equipment used</div>
+<div class="jchips" id="iEq"></div><div id="iEqH"></div>
+<div class="note">Tick the machines you used. Their hours go into the equipment log so you know when they need servicing.</div>
 <div class="sec">Materials</div>
 <div class="note">Fuel and wear are worked out from your hours. Tick other items and enter how much you used. Change any amount if it was more or less.</div>
 <div id="iMats"></div>
@@ -1709,22 +1719,32 @@ function build(){$('#inv').innerHTML=`<h1>Invoices</h1>
 <div class="sec">Payment</div>
 <div class="row"><label class="f">Status<select data-f="status"><option value="unpaid">Unpaid</option><option value="paid">Paid</option></select></label><label class="f">Paid by<select data-f="method"><option value="cash">Cash</option><option value="bank transfer">Bank transfer</option><option value="other">Other</option></select></label><label class="f">Date paid<input type="date" data-f="paidOn"></label></div>
 <label class="f">Notes shown on invoice<textarea data-f="notes" rows="2"></textarea></label>
+<div class="row jbtns"><button class="s" id="iMsgT">Thank-you / review text</button><button class="s" id="iMsgR">Payment reminder text</button></div>
 <div class="ivsum" id="iSum"></div>
 <div class="row" style="margin-top:16px"><button id="iPrev">Preview</button><button class="p" id="iPrint">Print / save PDF</button></div>`;
  fill();lists()}
 function fill(){$$('#inv [data-f]').forEach(el=>{if(document.activeElement===el)return;const k=el.dataset.f;if(el.type==='checkbox')el.checked=!!I[k];else if(k==='due')el.value=dueOf(I);else if(k==='no')el.value=I.no||'';else el.value=I[k]==null?'':I[k]});$$('#inv [data-c]').forEach(el=>{if(document.activeElement!==el)el.value=I.client[el.dataset.c]||''});
- $('#iNo').placeholder=numNext();csel();sum()}
+ $('#iNo').placeholder=numNext();const fx=I.pmode==='fixed';$('#iRateW').hidden=fx;$('#iFixW').hidden=!fx;$('#iHrNote').textContent=fx?'Hours are not charged for this customer. They are only used to estimate fuel and wear.':'';csel();soon();sum()}
+function usualOf(){return {works:I.works.map(w=>w.t),hours:I.hours,pmode:I.pmode,fixed:I.fixed,rate:I.rate,site:I.site}}
+function applyClient(c){I.client={name:c.name,phone:c.phone||'',email:c.email||'',addr:c.addr||''};const u=c.usual;I.site=(u&&u.site)||c.addr||I.site;if(u){I.works=(u.works||[]).map(t=>{const w=D.works.find(x=>x.t===t);return {t,p:w?+w.p||0:0}});I.hours=+u.hours||0;I.pmode=u.pmode||'hourly';I.fixed=+u.fixed||0;if(+u.rate)I.rate=+u.rate;I.mats.forEach(m=>{m.manual=false});autoQty()}}
+function lastVisit(c){let l='';items().forEach(x=>{if(x.client&&x.client.name&&x.client.name.toLowerCase()===c.name.toLowerCase()){const d=x.jobDate||x.date||'';if(d>l)l=d}});return l}
+function eqTot(){const t={};D.equip.forEach(e=>t[e.id]=+e.base||0);items().forEach(x=>{const q=x.eq||{};Object.keys(q).forEach(id=>{if(id in t)t[id]+=+q[id].h||0})});return t}
+function eqLeft(e,t){return R2((+e.every||0)-((t[e.id]||0)-(+e.last||0)))}
+function soon(){const el=$('#iSoon');if(!el)return;const tt=eqTot(),dueE=D.equip.filter(e=>+e.every>0&&eqLeft(e,tt)<=5);const lim=addDays(today(),3),out=[];D.clients.forEach((c,i)=>{if(!(+c.every>0))return;const l=lastVisit(c);if(!l)return;const n=addDays(l,c.every);if(n<=lim)out.push({c,n,i})});out.sort((a,b)=>a.n.localeCompare(b.n));
+ el.innerHTML=(dueE.length?`<div class="note" style="color:var(--bad)"><b>Service due:</b> ${dueE.map(e=>E(e.n)+(eqLeft(e,tt)<=0?' (overdue)':' (in '+eqLeft(e,tt)+' h)')).join(', ')}. Open Equipment log.</div>`:'')+(out.length?`<div class="sec">Due for a visit</div><div class="jchips">${out.map(o=>`<button class="s" data-due="${o.i}">${E(o.c.name)} · ${o.n<today()?'overdue since ':'due '}${fd(o.n)}</button>`).join('')}</div>`:'')}
+function startFor(c){persist();I=NEWI();applyClient(c);LS.set(CK,I);build();toast('Started an invoice for '+c.name)}
 function csel(){const s=$('#iCsel');if(!s)return;s.innerHTML='<option value="">— choose saved customer —</option>'+D.clients.map((c,i)=>`<option value="${i}">${E(c.name)}</option>`).join('')}
 function lists(){
  $('#iChips').innerHTML=D.works.map((w,i)=>`<button class="s${I.works.some(x=>x.t===w.t)?' on':''}" data-w="${i}">${E(w.t)}</button>`).join('');
  $('#iWorks').innerHTML=I.works.map((w,i)=>`<div class="iln"><input type="text" data-l="works" data-i="${i}" data-p="t" value="${E(w.t)}"><input type="number" class="ip" step="0.5" min="0" inputmode="decimal" data-l="works" data-i="${i}" data-p="p" value="${+w.p||''}" placeholder="$"><button class="s" data-rm="works" data-i="${i}">&times;</button></div>`).join('')||'<div class="note">Tap the jobs above or type your own. Add a price only if that job is charged separately from your hours.</div>';
  $('#iMats').innerHTML=I.mats.map((m,i)=>`<div class="imr"><label class="imn"><input type="checkbox" data-m="on" data-i="${i}"${m.on?' checked':''}> ${E(m.n)}</label><input type="number" step="any" min="0" inputmode="decimal" data-m="qty" data-i="${i}" value="${+m.qty||''}" placeholder="0"><span class="imu">${E(m.u)} @ $<input type="number" step="any" min="0" inputmode="decimal" data-m="c" data-i="${i}" value="${m.c}"></span><span class="imt" data-mt="${i}"></span></div>`).join('');
  $('#iExtras').innerHTML=I.extras.map((w,i)=>`<div class="iln"><input type="text" data-l="extras" data-i="${i}" data-p="t" value="${E(w.t)}" placeholder="Description"><input type="number" class="ip" step="0.5" inputmode="decimal" data-l="extras" data-i="${i}" data-p="p" value="${w.p===0?'':w.p}" placeholder="$"><button class="s" data-rm="extras" data-i="${i}">&times;</button></div>`).join('');
- matTot();sum()}
+ eqUI();matTot();sum()}
+function eqUI(){const c=$('#iEq');if(!c)return;I.eq=I.eq||{};c.innerHTML=D.equip.map(e=>`<button class="s${I.eq[e.id]?' on':''}" data-eq="${e.id}">${E(e.n)}</button>`).join('');$('#iEqH').innerHTML=D.equip.filter(e=>I.eq[e.id]).map(e=>`<div class="iln"><span style="flex:1;align-self:center">${E(e.n)} hours</span><input type="number" class="ip" step="0.25" min="0" inputmode="decimal" data-e="${e.id}" value="${+I.eq[e.id].h||''}"></div>`).join('')}
 function matTot(){const mk=1+(+(I.markup==null?D.markup:I.markup)||0)/100;I.mats.forEach((m,i)=>{const t=document.querySelector(`[data-mt="${i}"]`);if(t)t.textContent=m.on&&+m.qty>0?$m(m.qty*m.c*mk):''});$$('#iMats [data-m=qty]').forEach(el=>{const m=I.mats[+el.dataset.i];if(document.activeElement!==el)el.value=+m.qty?m.qty:''})}
-function sum(){const c=calc(I);const el=$('#iSum');if(!el)return;$('#iLab').textContent=+I.hours?`${R2(I.hours)} hrs × ${$m(I.rate)} = ${$m(c.labour)}`:'';
- el.innerHTML=`<div><span>Labour</span><b>${$m(c.labour)}</b></div><div><span>Materials${+I.markup?' (incl. '+I.markup+'% markup)':''}</span><b>${$m(c.matT)}</b></div>${c.works?`<div><span>Job prices</span><b>${$m(c.works)}</b></div>`:''}${c.ex?`<div><span>Other charges</span><b>${$m(c.ex)}</b></div>`:''}${c.disc?`<div><span>Discount</span><b>-${$m(c.disc)}</b></div>`:''}<div class="tt"><span>Total</span><b>${$m(c.total)}</b></div><div class="note">Your cost for materials: ${$m(c.matC)} · No GST charged.</div>`}
-function edited(){autoQty();matTot();sum();persist()}
+function sum(){const c=calc(I);const el=$('#iSum');if(!el)return;$('#iLab').textContent=I.pmode==='fixed'?`Fixed price ${$m(c.labour)}`:(+I.hours?`${R2(I.hours)} hrs × ${$m(I.rate)} = ${$m(c.labour)}`:'');
+ el.innerHTML=`<div><span>Labour</span><b>${$m(c.labour)}</b></div><div><span>Materials${+I.markup?' (incl. '+I.markup+'% markup)':''}</span><b>${$m(c.matT)}</b></div>${c.works?`<div><span>Job prices</span><b>${$m(c.works)}</b></div>`:''}${c.ex?`<div><span>Other charges</span><b>${$m(c.ex)}</b></div>`:''}${c.disc?`<div><span>Discount</span><b>-${$m(c.disc)}</b></div>`:''}<div class="tt"><span>Total</span><b>${$m(c.total)}</b></div><div class="note">Your cost for materials and wear: ${$m(c.matC)} · No GST charged.</div><div class="note"><b>Profit after materials and wear: ${$m(c.total-c.matC)}${+I.hours>0?' ('+$m((c.total-c.matC)/I.hours)+' per hour)':''}</b>. This is before fuel for the trip, insurance and tax.</div>`}
+function edited(){autoQty();I.eq=I.eq||{};Object.keys(I.eq).forEach(id=>{const q=I.eq[id];if(q.auto){q.h=+I.hours||0;const el=document.querySelector(`[data-e="${id}"]`);if(el&&document.activeElement!==el)el.value=q.h||''}});matTot();sum();persist()}
 function newInv(){persist();I=NEWI();LS.set(CK,I);build();toast('New invoice started. The previous one is in Saved invoices.')}
 function loadI(x){I=Object.assign(NEWI(),JSON.parse(JSON.stringify(x)));LS.set(CK,I);setInvTab();build();toast('Invoice opened')}
 // ---------- dialog ----------
@@ -1736,19 +1756,29 @@ function settings(){const f=(k,l,t)=>`<label class="f">${l}<input type="${t||'te
 ${f('biz','Your name / business name')}${f('trade','Trading name (optional)')}${f('abn','ABN (optional)')}${f('phone','Phone')}${f('email','Email')}<label class="f">Address<textarea data-s="addr" rows="2">${E(D.addr)}</textarea></label>
 ${f('rate','Default hourly rate ($)','number')}${f('terms','Payment terms (days)','number')}${f('markup','Materials markup (%)','number')}${f('prefix','Invoice number prefix')}${f('next','Next invoice number','number')}
 <div class="sec">Getting paid</div>${f('payNote','Payment note (e.g. Cash or bank transfer accepted.)')}${f('bsb','BSB')}${f('acc','Account number')}${f('accName','Account name')}${f('payid','PayID (optional)')}
+<div class="sec">Reviews and referrals</div>${f('reviewLink','Google review link (optional)')}${f('referral','Referral line printed on invoices (optional)')}
 <div class="sec">Footer</div>${f('gstNote','GST note')}${f('footer','Thank-you line')}`,()=>{$$('#ivdB [data-s]').forEach(el=>{const k=el.dataset.s;D[k]=el.type==='number'?(+el.value||0):el.value});D.next=Math.max(1,Math.floor(D.next)||1);saveD();fill();toast('Settings saved')})}
 function editList(kind){const w=kind==='works';
  dlg(`<b>${w?'Quick job list':'Material prices'}</b><div class="note">${w?'One job per line. Optional fixed price after a bar, e.g. Mowed front lawn | 25':'One per line: name | unit | cost per unit | how to work out quantity | amount. Quantity: <b>hour</b> = amount used per hour worked, <b>job</b> = fixed amount each job, <b>manual</b> = you type it each time. Example: Fuel - mower (petrol) | L | 2.10 | hour | 0.8'}</div><textarea id="ivT" rows="14" style="width:100%">${E(w?D.works.map(x=>x.t+(+x.p?' | '+x.p:'')).join('\n'):D.mats.map(m=>[m.n,m.u,m.c,m.mode==='hr'?'hour':m.mode==='job'?'job':'manual',m.q].join(' | ')).join('\n'))}</textarea>`,()=>{const L=$('#ivT').value.split('\n').map(s=>s.trim()).filter(Boolean);
   if(w)D.works=L.map(s=>{const p=s.split('|').map(x=>x.trim());return {t:p[0],p:+p[1]||0}});
   else D.mats=L.map(s=>{const p=s.split('|').map(x=>x.trim()),md=(p[3]||'m')[0].toLowerCase();const old=D.mats.find(o=>o.n===p[0]);return {id:old?old.id:nid(),n:p[0],u:p[1]||'each',c:+p[2]||0,mode:md==='h'?'hr':md==='j'?'job':'man',q:+p[4]||0}});
   saveD();if(w)lists();else{const keep=I.mats;I.mats=D.mats.map(m=>{const o=keep.find(k=>k.id===m.id);return o?Object.assign({},o,{n:m.n,u:m.u,c:m.c,mode:m.mode,q:m.q}):{id:m.id,n:m.n,u:m.u,c:m.c,mode:m.mode,q:m.q,qty:m.mode==='job'?m.q:0,on:m.mode==='hr',manual:false}});autoQty();lists();persist()}toast('List saved')})}
+function eqOpen(){const tot=eqTot();dlg('<b>Equipment log</b><div class="note">Hours come from the machines you tick on each invoice. The service intervals are starting guesses. Use the ones in your manual.</div>'+D.equip.map((e,i)=>{const t=tot[e.id]||0,since=R2(t-(+e.last||0)),left=eqLeft(e,tot),lg=(e.log||[]).slice(-1)[0];return `<div class="jdi"><div class="jdt"><b>${E(e.n)}</b><span>${R2(t)} h total · ${since} h since service (every ${e.every} h)</span><span>${left<=0?'<b style="color:var(--bad)">SERVICE OVERDUE</b>':left<=5?'Service due in '+left+' h':left+' h to next service'}</span>${lg?`<span>Last service ${fd(lg.date)}${lg.note?': '+E(lg.note):''}${lg.cost?' ($'+lg.cost+')':''}</span>`:''}</div><div class="jda"><button class="s" data-eo="svc" data-i="${i}">Log service</button></div></div>`}).join('')+'<div class="row jbtns"><button class="s" id="iEqEdit">Edit machines</button></div>')}
+function eqEdit(){dlg(`<b>Edit machines</b><div class="note">One per line: name | service every (hours) | hours already on it | hours at last service. Example: Mower | 25 | 120 | 100</div><textarea id="ivT" rows="8" style="width:100%">${E(D.equip.map(e=>[e.n,e.every,e.base||0,e.last||0].join(' | ')).join('\n'))}</textarea>`,()=>{const L=$('#ivT').value.split('\n').map(x=>x.trim()).filter(Boolean);D.equip=L.map(x=>{const p=x.split('|').map(y=>y.trim());const o=D.equip.find(q=>q.n===p[0]);return {id:o?o.id:nid(),n:p[0],every:+p[1]||25,base:+p[2]||0,last:+p[3]||0,log:o?o.log||[]:[]}});saveD();eqUI();soon();toast('Machines saved')})}
+function msgText(kind){const nm=(I.client.name||'').trim().split(/\s+/)[0]||'there',b=D.trade||D.biz||'us',no=I.no||numNext(),c=calc(I);
+ if(kind==='rem')return `Hi ${nm}, a friendly reminder that invoice ${no} for ${$m(c.total)} was due on ${fd(dueOf(I))}. ${D.payNote||''}${D.bsb?` Bank transfer: BSB ${D.bsb}, account ${D.acc}${D.accName?' ('+D.accName+')':''}.`:''}${D.payid?` PayID: ${D.payid}.`:''} Please use ${no} as the reference. Thanks, ${b}`;
+ return `Hi ${nm}, thanks for choosing ${b}!${D.reviewLink?` If you were happy with the job, a quick Google review would really help us: ${D.reviewLink}`:''}${D.referral?` ${D.referral}`:''}`}
+function msgOpen(kind){dlg(`<b>${kind==='rem'?'Payment reminder':'Thank-you text'}</b><textarea id="ivMsg" rows="7" style="width:100%;margin-top:6px">${E(msgText(kind))}</textarea>${D.reviewLink||kind==='rem'?'':'<div class="note">Add your Google review link in Business settings to include it.</div>'}<div class="row jbtns" style="margin-top:8px"><button class="s" id="iShare">Share…</button></div>`,()=>{const v=$('#ivMsg').value;try{navigator.clipboard.writeText(v).then(()=>toast('Copied'),()=>{$('#ivMsg').select();document.execCommand('copy');toast('Copied')})}catch(e){try{$('#ivMsg').select();document.execCommand('copy');toast('Copied')}catch(x){}}},'Copy text')}
 // saved invoices
 const items=()=>Object.values(LS.get(SK,{})).sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.updated||0)-(a.updated||0));
-function openSaved(q){const all=items();const ym=today().slice(0,7);let out=0,mo=0;all.forEach(x=>{const t=calc(x).total;if(x.status==='paid'){if((x.paidOn||x.date||'').slice(0,7)===ym)mo+=t}else out+=t});
+function openSaved(q){const all=items();const ym=today().slice(0,7);let out=0,mo=0,pm=0,hm=0;all.forEach(x=>{const cc=calc(x),t=cc.total;if(x.status==='paid'){if((x.paidOn||x.date||'').slice(0,7)===ym)mo+=t}else out+=t;if((x.date||'').slice(0,7)===ym){pm+=t-cc.matC;hm+=+x.hours||0}});
  const list=all.filter(x=>!q||[x.no,x.client&&x.client.name,x.site,fd(x.date)].join(' ').toLowerCase().includes(q.toLowerCase()));
- dlg(`<b>Saved invoices</b><div class="ivs2"><div><span>Unpaid</span><b>${$m(out)}</b></div><div><span>Paid this month</span><b>${$m(mo)}</b></div></div><input type="text" id="ivQ" placeholder="Search…" value="${E(q||'')}" style="width:100%;margin:6px 0"><div class="row jbtns"><button class="s" id="ivCsv">Export CSV</button></div>`+(list.length?list.map(x=>`<div class="jdi"><div class="jdt"><b>${E(x.no||'(draft)')} · ${E((x.client&&x.client.name)||'No name')} · ${$m(calc(x).total)}</b><span>${fd(x.date)} · ${x.status==='paid'?'Paid'+(x.method?' ('+E(x.method)+')':''):'Unpaid'}</span></div><div class="jda"><button class="s" data-io="open" data-id="${x.id}">Open</button><button class="s" data-io="paid" data-id="${x.id}">${x.status==='paid'?'Unpaid':'Paid'}</button><button class="s" data-io="dup" data-id="${x.id}">Copy</button><button class="s" data-io="del" data-id="${x.id}">Delete</button></div></div>`).join(''):'<div class="note">No invoices yet.</div>'))}
+ dlg(`<b>Saved invoices</b><div class="ivs2"><div><span>Unpaid</span><b>${$m(out)}</b></div><div><span>Paid this month</span><b>${$m(mo)}</b></div><div><span>Profit this month${hm?' ('+$m(pm/hm)+'/hr)':''}</span><b>${$m(pm)}</b></div></div><input type="text" id="ivQ" placeholder="Search…" value="${E(q||'')}" style="width:100%;margin:6px 0"><div class="row jbtns"><button class="s" id="ivCsv">Export CSV</button></div>`+(list.length?list.map(x=>`<div class="jdi"><div class="jdt"><b>${E(x.no||'(draft)')} · ${E((x.client&&x.client.name)||'No name')} · ${$m(calc(x).total)}</b><span>${fd(x.date)} · ${x.status==='paid'?'Paid'+(x.method?' ('+E(x.method)+')':''):'Unpaid'} · profit ${$m(calc(x).total-calc(x).matC)}${+x.hours?' ('+$m((calc(x).total-calc(x).matC)/x.hours)+'/hr)':''}</span></div><div class="jda"><button class="s" data-io="open" data-id="${x.id}">Open</button><button class="s" data-io="paid" data-id="${x.id}">${x.status==='paid'?'Unpaid':'Paid'}</button><button class="s" data-io="dup" data-id="${x.id}">Copy</button><button class="s" data-io="del" data-id="${x.id}">Delete</button></div></div>`).join(''):'<div class="note">No invoices yet.</div>'))}
 $('#ivdB').addEventListener('input',e=>{if(e.target.id==='ivQ'){const v=e.target.value;openSaved(v);const n=$('#ivQ');n.focus();n.setSelectionRange(v.length,v.length)}});
 $('#ivdB').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.id==='iEqEdit')return eqEdit();
+ if(b.id==='iShare'){const v=($('#ivMsg')||{}).value||'';if(navigator.share)navigator.share({text:v}).catch(()=>{});else toast('Sharing is not available here. Use Copy text.');return}
+ if(b.dataset.eo==='svc'){const e2=D.equip[+b.dataset.i];if(!e2)return;const note=prompt('What was done? (e.g. blade sharpened, oil changed)','');if(note===null)return;const cost=prompt('Cost in $ (optional)','');const tot=eqTot();e2.log=e2.log||[];e2.log.push({date:today(),hrs:R2(tot[e2.id]||0),note:note,cost:+cost||0});e2.last=R2(tot[e2.id]||0);saveD();soon();eqOpen();return}
  if(b.id==='ivCsv'){const r=[['Invoice','Date','Customer','Site','Hours','Total','Status','Paid on','Method']].concat(items().map(x=>[x.no,x.date,(x.client||{}).name,x.site,x.hours,calc(x).total,x.status,x.paidOn,x.status==='paid'?x.method:'']));const csv=r.map(a=>a.map(v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"').join(',')).join('\r\n');const u=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));const a=document.createElement('a');a.href=u;a.download='invoices.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);return}
  const id=b.dataset.id;if(!b.dataset.io)return;const a=LS.get(SK,{}),x=a[id];if(!x)return;const q=($('#ivQ')||{}).value||'';
  if(b.dataset.io==='open'){$('#ivd').hidden=true;loadI(x)}
@@ -1764,23 +1794,27 @@ function invPrint(){if(!D.biz&&!D.trade)toast('Tip: add your business details in
 // ---------- events ----------
 const inv=$('#inv');
 function onEdit(e){const t=e.target;let ch=false;
- if(t.dataset.f){const k=t.dataset.f;I[k]=t.type==='checkbox'?t.checked:(['hours','rate','discount','markup'].includes(k)?(t.value===''?0:+t.value):t.value);ch=true;if(k==='date'&&!I.due){const d=$('#iDue');d.value=dueOf(I)}if(k==='status'&&t.value==='paid'&&!I.paidOn){I.paidOn=today();fill()}}
+ if(t.dataset.f){const k=t.dataset.f;I[k]=t.type==='checkbox'?t.checked:(['hours','rate','discount','markup','fixed'].includes(k)?(t.value===''?0:+t.value):t.value);ch=true;if(k==='date'&&!I.due){const d=$('#iDue');d.value=dueOf(I)}if(k==='status'&&t.value==='paid'&&!I.paidOn){I.paidOn=today();fill()}if(k==='pmode')fill()}
  else if(t.dataset.c){I.client[t.dataset.c]=t.value;ch=true}
  else if(t.dataset.l){const w=I[t.dataset.l][+t.dataset.i];if(w){w[t.dataset.p]=t.dataset.p==='p'?(t.value===''?0:+t.value):t.value;ch=true}}
+ else if(t.dataset.e){const q=(I.eq||{})[t.dataset.e];if(q){q.h=t.value===''?0:+t.value;q.auto=false;ch=true}}
  else if(t.dataset.m){const m=I.mats[+t.dataset.i];if(m){const k=t.dataset.m;if(k==='on'){m.on=t.checked;if(m.on&&!(+m.qty)&&m.mode==='man'){}}else if(k==='qty'){m.qty=t.value===''?0:+t.value;m.manual=true;if(m.qty>0)m.on=true;const cb=inv.querySelector(`[data-m=on][data-i="${t.dataset.i}"]`);if(cb)cb.checked=m.on}else if(k==='c')m.c=+t.value||0;ch=true}}
  if(ch)edited();e.stopPropagation()}
-inv.addEventListener('input',onEdit);inv.addEventListener('change',e=>{if(e.target.id==='iCsel'){const c=D.clients[+e.target.value];if(c){I.client=Object.assign({name:'',phone:'',email:'',addr:''},c);if(!I.site)I.site=c.addr||'';fill();persist()}e.stopPropagation();return}onEdit(e)});
+inv.addEventListener('input',onEdit);inv.addEventListener('change',e=>{if(e.target.id==='iCsel'){const c=D.clients[+e.target.value];if(c){applyClient(c);$('#iEvery').value=c.every||'';lists();fill();persist()}e.stopPropagation();return}onEdit(e)});
 inv.addEventListener('keydown',e=>{if(e.target.id==='iCus'&&e.key==='Enter'){e.preventDefault();$('#iCusAdd').click()}e.stopPropagation()});
 inv.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const id=b.id;
+ if(b.dataset.eq){I.eq=I.eq||{};if(I.eq[b.dataset.eq])delete I.eq[b.dataset.eq];else I.eq[b.dataset.eq]={h:+I.hours||0,auto:true};eqUI();persist();return}
+ if(b.dataset.due!==undefined){const c=D.clients[+b.dataset.due];if(c)startFor(c);return}
  if(b.dataset.w!==undefined){const w=D.works[+b.dataset.w],i=I.works.findIndex(x=>x.t===w.t);if(i>=0)I.works.splice(i,1);else I.works.push({t:w.t,p:+w.p||0});lists();persist();return}
  if(b.dataset.rm){I[b.dataset.rm].splice(+b.dataset.i,1);lists();persist();return}
  if(b.dataset.hr){I.hours=Math.max(0,R2((+I.hours||0)+(+b.dataset.hr)));$('#iHrs').value=I.hours;edited();return}
  if(id==='iCusAdd'){const v=$('#iCus').value.trim();if(v){I.works.push({t:v,p:0});$('#iCus').value='';lists();persist()}return}
  if(id==='iWedit')return editList('works');if(id==='iMedit')return editList('mats');
  if(id==='iExAdd'){I.extras.push({t:'',p:0});lists();persist();const t=$$('#iExtras input[type=text]');t[t.length-1].focus();return}
- if(id==='iCsave'){const c=I.client;if(!c.name.trim())return toast('Enter the customer name first');const i=D.clients.findIndex(x=>x.name.toLowerCase()===c.name.trim().toLowerCase());const o={name:c.name.trim(),phone:c.phone,email:c.email,addr:c.addr};if(i>=0)D.clients[i]=o;else D.clients.push(o);D.clients.sort((a,b)=>a.name.localeCompare(b.name));saveD();csel();toast('Customer saved');return}
+ if(id==='iCsave'){const c=I.client;if(!c.name.trim())return toast('Enter the customer name first');const i=D.clients.findIndex(x=>x.name.toLowerCase()===c.name.trim().toLowerCase());const o={name:c.name.trim(),phone:c.phone,email:c.email,addr:c.addr,every:+$('#iEvery').value||0,usual:usualOf()};if(i>=0)D.clients[i]=o;else D.clients.push(o);D.clients.sort((a,b)=>a.name.localeCompare(b.name));saveD();csel();soon();toast('Customer and usual job saved');return}
  if(id==='iCdel'){const i=+$('#iCsel').value;if($('#iCsel').value===''||!D.clients[i])return toast('Choose a saved customer first');if(!confirm('Remove '+D.clients[i].name+' from saved customers?'))return;D.clients.splice(i,1);saveD();csel();return}
  if(id==='iSame'){I.site=I.client.addr||'';fill();persist();return}
+ if(id==='iEqLog')return eqOpen();if(id==='iMsgT')return msgOpen('thx');if(id==='iMsgR')return msgOpen('rem');
  if(id==='iSaved')return openSaved('');if(id==='iNew')return newInv();if(id==='iSet')return settings();
  if(id==='iPrev')return openPrev();if(id==='iPrint')return invPrint()});
 $('#ipvClose').onclick=closePrev;$('#ipvPrint').onclick=invPrint;
