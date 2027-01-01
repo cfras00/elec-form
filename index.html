@@ -492,6 +492,8 @@ body.ipv-on #invWrap{display:block;position:fixed;inset:0;z-index:40;background:
 .ivsetup{border:1px solid var(--acc);border-radius:8px;padding:8px;margin:8px 0;display:flex;gap:8px;align-items:center;justify-content:space-between}
 #ivLg{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}#ivLg button{padding:4px;width:58px;height:58px}#ivLg button.on{outline:3px solid var(--acc)}#ivLg svg{width:100%;height:100%}#ivLg .lgc{width:100%;height:100%;background:no-repeat center/contain}
 @page invP{size:A4 portrait;margin:12mm}
+.iv-ph{margin-top:8mm;break-before:page;page-break-before:always}.iv-pp{break-inside:avoid;page-break-inside:avoid;margin-top:5mm}.iv-pa{font-weight:700;font-size:11pt;color:#2f6b3a;margin-bottom:1.5mm}.iv-pg{display:flex;gap:6mm}.iv-pg>div{flex:1;min-width:0}.iv-pl{font-size:8.5pt;text-transform:uppercase;letter-spacing:.6px;color:#555;margin-bottom:1mm}.iv-pi{width:100%;height:66mm;background:#f2f2f2 no-repeat center/cover;border:.2mm solid #ccc}.iv-pi.e{background:#f2f2f2}
+#inv .iph{border:1px solid var(--line);border-radius:8px;padding:8px;margin:8px 0}#inv .iphg{display:flex;gap:8px;margin-top:6px}#inv .iphg>div{flex:1;min-width:0}#inv .iphl{font-size:12px;color:var(--mute);margin-bottom:3px}#inv .iphi{width:100%;aspect-ratio:4/3;background:var(--inp) no-repeat center/cover;border:1px dashed var(--line);border-radius:6px;display:flex;align-items:center;justify-content:center;color:var(--mute);font-size:12px;margin-bottom:4px}#inv .iph .s{display:block;text-align:center;width:100%;cursor:pointer}#inv .iph .iln .s{width:auto;flex:none}#inv .iph .iln input{flex:1;min-width:0}
 .inv-sheet *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 </style>
 </head>
@@ -1213,7 +1215,8 @@ const CHANGES=[
  {v:70,t:['Invoices: option to round the total to the nearest dollar, up or down (shown as a Rounding line), with a default in Business settings']},
  {v:71,t:['Invoices: quotes. Make a quote (QUO-0001) with a valid-until date, send the text, and turn an accepted quote into an invoice in one tap']},
  {v:72,t:['Invoices: clearer for customers. Choose Simple, Standard or Full detail, a big Amount due box at the top, plain wording, and a single total line']},
- {v:73,t:['Invoices: hours and hourly rate are now hidden on the customer copy by default. Choose to show hours only or hours and rate']}];
+ {v:73,t:['Invoices: hours and hourly rate are now hidden on the customer copy by default. Choose to show hours only or hours and rate']},
+ {v:74,t:['Invoices: before and after photos. Add an area, take or choose a Before and an After photo, and print them on a second page of the invoice']}];
 const wnCur=()=>parseInt(String(APP_VERSION).replace(/\D/g,''),10)||0;
 function wnHtml(list){return list.slice().reverse().map(c=>`<div style="margin:8px 0"><b>Update ${c.v}</b><ul style="margin:4px 0 0">${c.t.map(x=>'<li>'+esc(x)+'</li>').join('')}</ul></div>`).join('')}
 function showWN(all){const last=all?0:LS.get('ev_wn',23);const list=CHANGES.filter(c=>c.v>last);if(!list.length&&!all)return;$('#wnl').innerHTML=wnHtml(list.length?list:CHANGES);const mt=document.querySelector('#wn .mt');if(mt)mt.textContent=all?'What\'s new & tour':'What\'s new';$('#wn').hidden=false}
@@ -1322,7 +1325,7 @@ $('#eodDate').onchange=eodShow;
 $('#eodClose').onclick=()=>{$('#eod').hidden=true};
 $('#eodList').onclick=e=>{const b=e.target.closest('[data-a=eopen]');if(!b)return;const id=b.closest('.jrow').dataset.id,j=LS.get(JK,{});if(!j[id])return;state=Object.assign({},j[id].state);LS.set('ev_state',state);init();$('#eod').hidden=true;toast('Job opened')};
 $('#forceUpd').onclick=async()=>{toast('Updating…');try{const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.unregister()));const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}catch(e){}location.reload()};
-const APP_VERSION='v73'; // keep in step with VERSION in sw.js
+const APP_VERSION='v74'; // keep in step with VERSION in sw.js
 $('#appver').textContent=APP_VERSION;
 const netTxt=()=>{$('#net').textContent=navigator.onLine?'online':'offline (everything still works)'};
 addEventListener('online',netTxt);addEventListener('offline',netTxt);netTxt();
@@ -1662,7 +1665,13 @@ const logoHtml=()=>{const l=D.logo;if(l==='custom'&&D.logoData)return `<div clas
 const D0=()=>({updated:0,detail:'standard',labShow:'none',qprefix:'QUO-',qnext:1,qdays:14,qnote:'This quote is an estimate based on the work described. The final price may change if the scope of work changes.',logo:'m1',logoData:'',next:1,prefix:'INV-',pad:4,biz:'',trade:'',abn:'',phone:'',email:'',addr:'',bsb:'',acc:'',accName:'',payid:'',payNote:'Cash or bank transfer accepted.',terms:7,rate:50,markup:0,gstNote:'Not registered for GST. No GST has been charged.',footer:'Thank you for your business.',works:WORKS.map(t=>({t,p:0})),mats:MATS.map(m=>({id:nid(),n:m[0],u:m[1],c:m[2],mode:m[3],q:m[4]})),clients:[],reviewLink:'',referral:'',equip:[['Mower',25],['Whipper snipper',25],['Blower',50],['Hedge trimmer',25]].map(e=>({id:nid(),n:e[0],every:e[1],base:0,last:0,log:[]}))});
 let D=Object.assign(D0(),LS.get(DK,{}));if(!Array.isArray(D.works))D.works=D0().works;if(!Array.isArray(D.mats))D.mats=D0().mats;if(!Array.isArray(D.clients))D.clients=[];if(!Array.isArray(D.equip))D.equip=D0().equip;if(!D.trade&&!D.biz)D.trade='Fresh Cut Lawn & Garden';
 const saveD=()=>{D.updated=Date.now();LS.set(DK,D)};
-const NEWI=()=>({id:nid(),no:'',date:today(),due:'',client:{name:'',phone:'',email:'',addr:''},site:'',jobDate:today(),works:[],hours:0,rate:D.rate,kind:'invoice',valid:'',qstatus:'draft',ref:'',detail:D.detail||'standard',labShow:D.labShow||'none',pmode:'hourly',fixed:0,eq:{},round:D.round||'none',markup:D.markup,mats:D.mats.map(m=>({id:m.id,n:m.n,u:m.u,c:m.c,mode:m.mode,q:m.q,qty:m.mode==='job'?m.q:0,on:m.mode==='hr',manual:false})),extras:[],discount:0,combine:false,notes:'',status:'unpaid',method:'cash',paidOn:'',updated:0});
+const NEWI=()=>({id:nid(),no:'',date:today(),due:'',client:{name:'',phone:'',email:'',addr:''},site:'',jobDate:today(),works:[],hours:0,rate:D.rate,kind:'invoice',valid:'',qstatus:'draft',ref:'',detail:D.detail||'standard',labShow:D.labShow||'none',photoOn:true,np:0,pmode:'hourly',fixed:0,eq:{},round:D.round||'none',markup:D.markup,mats:D.mats.map(m=>({id:m.id,n:m.n,u:m.u,c:m.c,mode:m.mode,q:m.q,qty:m.mode==='job'?m.q:0,on:m.mode==='hr',manual:false})),extras:[],discount:0,combine:false,notes:'',status:'unpaid',method:'cash',paidOn:'',updated:0});
+// photos live in IndexedDB (too big for localStorage); kept on this device only
+const PDB={db:null,open(){return new Promise(r=>{try{const q=indexedDB.open('ev_inv_photos',1);q.onupgradeneeded=()=>q.result.createObjectStore('p');q.onsuccess=()=>{PDB.db=q.result;r(q.result)};q.onerror=()=>r(null)}catch(e){r(null)}})},
+ async get(id){const db=PDB.db||await PDB.open();if(!db)return null;return new Promise(r=>{try{const q=db.transaction('p').objectStore('p').get(id);q.onsuccess=()=>r(q.result||[]);q.onerror=()=>r(null)}catch(e){r(null)}})},
+ async set(id,v){const db=PDB.db||await PDB.open();if(!db)return false;return new Promise(r=>{try{const tx=db.transaction('p','readwrite'),st=tx.objectStore('p');if(v&&v.length)st.put(v,id);else st.delete(id);tx.oncomplete=()=>r(true);tx.onerror=()=>r(false);tx.onabort=()=>r(false)}catch(e){r(false)}})}};
+const PH={};
+async function loadPh(id){if(PH[id])return PH[id];const v=await PDB.get(id);if(!PH[id])PH[id]=v||[];return PH[id]}
 let I=Object.assign(NEWI(),LS.get(CK,{}));if(!I.client)I.client={name:'',phone:'',email:'',addr:''};
 const numNext=k=>k==='quote'?(D.qprefix||'QUO-')+String(D.qnext||1).padStart(+D.pad||1,'0'):D.prefix+String(D.next).padStart(+D.pad||1,'0');
 const validOf=x=>x.valid||addDays(x.date,D.qdays||14);
@@ -1676,7 +1685,10 @@ function calc(x){const mk=1+(+(x.markup==null?D.markup:x.markup)||0)/100;const w
  const sub=R2(works+labour+matT+ex),disc=R2(Math.min(+x.discount||0,sub));const t0=R2(sub-disc),rm=x.round||'none';const tot=rm==='near'?Math.round(t0):rm==='up'?Math.ceil(t0-1e-9):rm==='down'?Math.floor(t0+1e-9):t0;return {works,labour,mats,matT,matC,ex,sub,disc,rnd:R2(tot-t0),total:R2(tot)}}
 function autoQty(){I.mats.forEach(m=>{if(m.manual)return;if(m.mode==='hr')m.qty=R2((+I.hours||0)*(+m.q||0));else if(m.mode==='job')m.qty=+m.q||0})}
 // ---------- sheet ----------
-function sheetHtml(x){const c=calc(x),cl=x.client||{};const biz=D.trade||D.biz;
+function photoHtml(x){const ph=(x.photoOn!==false&&PH[x.id]||[]).filter(p=>p.b||p.a);if(!ph.length)return '';const one=(l,d)=>`<div><div class="iv-pl">${l}</div><div class="iv-pi${d?'':' e'}"${d?` style="background-image:url(${d})"`:''}></div></div>`;
+ return `<div class="iv-ph"><div class="iv-lb">Before and after photos${x.site?' - '+E(x.site):''}</div>${ph.map(p=>`<div class="iv-pp"><div class="iv-pa">${E(p.area)||'Area'}</div><div class="iv-pg">${one('Before',p.b)}${one('After',p.a)}</div></div>`).join('')}</div>`}
+function sheetHtml(x){return sheetMain(x)+photoHtml(x)}
+function sheetMain(x){const c=calc(x),cl=x.client||{};const biz=D.trade||D.biz;
  const rows=[];
  const ch=[];x.works.forEach(w=>{if(+w.p)ch.push(`<tr><td>${E(w.t)}</td><td></td><td></td><td class="r">${$m(w.p)}</td></tr>`)});const dl=x.detail||D.detail||'standard',ls=x.labShow||D.labShow||'none';
  if(dl==='simple'){const tt=R2(c.labour+c.matT);if(tt)ch.push(`<tr><td>Lawn and garden service${x.pmode!=='fixed'&&+x.hours&&ls!=='none'?` (${R2(x.hours)} hrs)`:''}</td><td></td><td></td><td class="r">${$m(tt)}</td></tr>`)}else{
@@ -1737,6 +1749,11 @@ function build(){$('#inv').innerHTML=`<h1>Invoices</h1>
 <div id="iExtras"></div>
 <div class="row jbtns"><button class="s" id="iExAdd">+ Add charge</button></div>
 <div class="row"><label class="f">Discount ($)<input type="number" step="0.5" min="0" inputmode="decimal" data-f="discount"></label></div>
+<div class="sec">Photos (before and after)</div>
+<div class="note">Add an area, then take or choose a Before and an After photo. They print on a second page of the invoice when the box below is ticked.</div>
+<div id="iPh"></div>
+<div class="row jbtns"><button class="s" id="iPhAdd">+ Add area</button><label class="f" style="justify-content:flex-end"><span><input type="checkbox" data-f="photoOn"> Attach photos to the invoice</span></label></div>
+<div class="note">Photos stay on this phone only. They are not in backups or Google Drive sync.</div>
 <div id="iQSec" hidden><div class="sec">Quote</div><div class="row"><label class="f">Status<select data-f="qstatus"><option value="draft">Draft</option><option value="sent">Sent to customer</option><option value="accepted">Accepted</option><option value="declined">Declined</option></select></label></div><div class="row jbtns"><button class="s" id="iToInv">Accepted: make this an invoice</button></div></div>
 <div id="iPaySec"><div class="sec">Payment</div>
 <div class="row"><label class="f">Status<select data-f="status"><option value="unpaid">Unpaid</option><option value="paid">Paid</option></select></label><label class="f">Paid by<select data-f="method"><option value="cash">Cash</option><option value="bank transfer">Bank transfer</option><option value="other">Other</option></select></label><label class="f">Date paid<input type="date" data-f="paidOn"></label></div></div>
@@ -1762,14 +1779,19 @@ function lists(){
  $('#iWorks').innerHTML=I.works.map((w,i)=>`<div class="iln"><input type="text" data-l="works" data-i="${i}" data-p="t" value="${E(w.t)}"><input type="number" class="ip" step="0.5" min="0" inputmode="decimal" data-l="works" data-i="${i}" data-p="p" value="${+w.p||''}" placeholder="$"><button class="s" data-rm="works" data-i="${i}">&times;</button></div>`).join('')||'<div class="note">Tap the jobs above or type your own. Add a price only if that job is charged separately from your hours.</div>';
  $('#iMats').innerHTML=I.mats.map((m,i)=>`<div class="imr"><label class="imn"><input type="checkbox" data-m="on" data-i="${i}"${m.on?' checked':''}> ${E(m.n)}</label><input type="number" step="any" min="0" inputmode="decimal" data-m="qty" data-i="${i}" value="${+m.qty||''}" placeholder="0"><span class="imu">${E(m.u)} @ $<input type="number" step="any" min="0" inputmode="decimal" data-m="c" data-i="${i}" value="${m.c}"></span><span class="imt" data-mt="${i}"></span></div>`).join('');
  $('#iExtras').innerHTML=I.extras.map((w,i)=>`<div class="iln"><input type="text" data-l="extras" data-i="${i}" data-p="t" value="${E(w.t)}" placeholder="Description"><input type="number" class="ip" step="0.5" inputmode="decimal" data-l="extras" data-i="${i}" data-p="p" value="${w.p===0?'':w.p}" placeholder="$"><button class="s" data-rm="extras" data-i="${i}">&times;</button></div>`).join('');
- eqUI();matTot();sum()}
+ eqUI();matTot();sum();renderPh()}
+function renderPh(){const el=$('#iPh');if(!el)return;const id=I.id;if(!PH[id]){el.innerHTML='<div class="note">Loading photos…</div>';loadPh(id).then(()=>{if(I.id===id)renderPh()});return}
+ const one=(p,k,l)=>`<div><div class="iphl">${l}</div><div class="iphi"${p[k]?` style="background-image:url(${p[k]})"`:''}>${p[k]?'':'No photo'}</div><label class="s">${p[k]?'Replace':'Take / choose'}<input type="file" accept="image/*" hidden data-phf="${k}" data-pid="${p.id}"></label></div>`;
+ el.innerHTML=PH[id].map(p=>`<div class="iph"><div class="iln"><input type="text" data-pha="1" data-pid="${p.id}" value="${E(p.area)}" placeholder="Area, e.g. Front lawn"><button class="s" data-phrm="${p.id}">&times;</button></div><div class="iphg">${one(p,'b','Before')}${one(p,'a','After')}</div></div>`).join('')||'<div class="note">No photos yet.</div>'}
+function phSave(){const id=I.id;I.np=(PH[id]||[]).filter(p=>p.b||p.a).length;PDB.set(id,PH[id]).then(ok=>{if(!ok)toast('Could not store photos on this device')});persist()}
+function shrink(file){return new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const m=Math.min(1,1000/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*m);c.height=Math.round(im.height*m);c.getContext('2d').drawImage(im,0,0,c.width,c.height);ok(c.toDataURL('image/jpeg',0.72))};im.onerror=()=>no();im.src=r.result};r.onerror=()=>no();r.readAsDataURL(file)})}
 function eqUI(){const c=$('#iEq');if(!c)return;I.eq=I.eq||{};c.innerHTML=D.equip.map(e=>`<button class="s${I.eq[e.id]?' on':''}" data-eq="${e.id}">${E(e.n)}</button>`).join('');$('#iEqH').innerHTML=D.equip.filter(e=>I.eq[e.id]).map(e=>`<div class="iln"><span style="flex:1;align-self:center">${E(e.n)} hours</span><input type="number" class="ip" step="0.25" min="0" inputmode="decimal" data-e="${e.id}" value="${+I.eq[e.id].h||''}"></div>`).join('')}
 function matTot(){const mk=1+(+(I.markup==null?D.markup:I.markup)||0)/100;I.mats.forEach((m,i)=>{const t=document.querySelector(`[data-mt="${i}"]`);if(t)t.textContent=m.on&&+m.qty>0?$m(m.qty*m.c*mk):''});$$('#iMats [data-m=qty]').forEach(el=>{const m=I.mats[+el.dataset.i];if(document.activeElement!==el)el.value=+m.qty?m.qty:''})}
 function sum(){const c=calc(I);const el=$('#iSum');if(!el)return;$('#iLab').textContent=I.pmode==='fixed'?`Fixed price ${$m(c.labour)}`:(+I.hours?`${R2(I.hours)} hrs × ${$m(I.rate)} = ${$m(c.labour)}`:'');
  el.innerHTML=`<div><span>Labour</span><b>${$m(c.labour)}</b></div><div><span>Materials${+I.markup?' (incl. '+I.markup+'% markup)':''}</span><b>${$m(c.matT)}</b></div>${c.works?`<div><span>Job prices</span><b>${$m(c.works)}</b></div>`:''}${c.ex?`<div><span>Other charges</span><b>${$m(c.ex)}</b></div>`:''}${c.disc?`<div><span>Discount</span><b>-${$m(c.disc)}</b></div>`:''}${c.rnd?`<div><span>Rounding</span><b>${c.rnd<0?'-':'+'}${$m(Math.abs(c.rnd))}</b></div>`:''}<div class="tt"><span>Total</span><b>${$m(c.total)}</b></div><div class="note">Your cost for materials and wear: ${$m(c.matC)} · No GST charged.</div><div class="note"><b>Profit after materials and wear: ${$m(c.total-c.matC)}${+I.hours>0?' ('+$m((c.total-c.matC)/I.hours)+' per hour)':''}</b>. This is before fuel for the trip, insurance and tax.</div>`}
 function edited(){autoQty();I.eq=I.eq||{};Object.keys(I.eq).forEach(id=>{const q=I.eq[id];if(q.auto){q.h=+I.hours||0;const el=document.querySelector(`[data-e="${id}"]`);if(el&&document.activeElement!==el)el.value=q.h||''}});matTot();sum();persist()}
 function newQuote(){persist();I=NEWI();I.kind='quote';LS.set(CK,I);build();toast('New quote started')}
-function toInvoice(){I.qstatus='accepted';persist(true);const c=JSON.parse(JSON.stringify(I));c.id=nid();c.kind='invoice';c.ref=I.no||'';c.no='';c.date=today();c.due='';c.valid='';c.status='unpaid';c.paidOn='';c.qstatus='';c.updated=Date.now();I=c;persist(true);build();toast('Invoice '+I.no+' created from quote '+I.ref)}
+function toInvoice(){I.qstatus='accepted';persist(true);const c=JSON.parse(JSON.stringify(I));c.id=nid();c.kind='invoice';c.ref=I.no||'';c.no='';c.date=today();c.due='';c.valid='';c.status='unpaid';c.paidOn='';c.qstatus='';c.updated=Date.now();const oid=I.id;I=c;persist(true);build();loadPh(oid).then(p=>{if(!p.length)return;PH[c.id]=JSON.parse(JSON.stringify(p));PDB.set(c.id,PH[c.id]);if(I.id===c.id)renderPh()});toast('Invoice '+I.no+' created from quote '+I.ref)}
 function newInv(){persist();I=NEWI();LS.set(CK,I);build();toast('New invoice started. The previous one is in Saved invoices.')}
 function loadI(x){I=Object.assign(NEWI(),JSON.parse(JSON.stringify(x)));LS.set(CK,I);setInvTab();build();toast('Invoice opened')}
 // ---------- dialog ----------
@@ -1822,17 +1844,19 @@ $('#ivdB').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
  else if(b.dataset.io==='paid'){x.status=x.status==='paid'?'unpaid':'paid';if(x.status==='paid'&&!x.paidOn)x.paidOn=today();x.updated=Date.now();a[id]=x;LS.set(SK,a);if(I.id===id){I=Object.assign(NEWI(),x);LS.set(CK,I)}openSaved(q)}
  else if(b.dataset.io==='toinv'){I=Object.assign(NEWI(),JSON.parse(JSON.stringify(x)));$('#ivd').hidden=true;toInvoice()}
  else if(b.dataset.io==='dup'){const c=JSON.parse(JSON.stringify(x));c.id=nid();c.no='';c.date=today();c.due='';c.valid='';c.qstatus='draft';c.ref='';c.jobDate=today();c.status='unpaid';c.paidOn='';c.updated=Date.now();I=c;persist(true);$('#ivd').hidden=true;build();toast('Copied as '+I.no)}
- else if(b.dataset.io==='del'){if(!confirm('Delete invoice '+(x.no||'')+'?'))return;const t=LS.get(TK,{});delete a[id];t[id]=Date.now();LS.set(SK,a);LS.set(TK,t);if(I.id===id){I=NEWI();LS.set(CK,I);build()}openSaved(q)}});
+ else if(b.dataset.io==='del'){if(!confirm('Delete invoice '+(x.no||'')+'?'))return;const t=LS.get(TK,{});delete a[id];t[id]=Date.now();PDB.set(id,[]);delete PH[id];LS.set(SK,a);LS.set(TK,t);if(I.id===id){I=NEWI();LS.set(CK,I);build()}openSaved(q)}});
 // ---------- preview / print ----------
 function fit(){const w=$('#invWrap'),sc=$('#invWrap .ivscaler');sc.style.zoom=Math.min(1,(w.clientWidth-16)/(210/25.4*96))}
-function openPrev(){if(has()||I.no)assignNo();renderSheet();document.body.classList.add('ipv-on');fit();$('#invWrap').scrollTop=0}
+function openPrev(){if(!PH[I.id]){loadPh(I.id).then(openPrev);return}if(has()||I.no)assignNo();renderSheet();document.body.classList.add('ipv-on');fit();$('#invWrap').scrollTop=0}
 function closePrev(){document.body.classList.remove('ipv-on')}
 window.addEventListener('resize',()=>{if(document.body.classList.contains('ipv-on'))fit()});
-function invPrint(){if(!D.biz&&!D.trade)toast('Tip: add your business details in Business settings');assignNo();persist(true);renderSheet();const old=document.title;document.title=(I.kind==='quote'?'Quote_':'Invoice_')+[I.no,slug((I.client&&I.client.name)||'')].filter(Boolean).join('_');const back=()=>{document.title=old;window.removeEventListener('afterprint',back)};window.addEventListener('afterprint',back);setTimeout(back,60000);try{window.print()}catch(e){back();toast('Printing is blocked here.')}}
+function invPrint(){if(!PH[I.id]){loadPh(I.id).then(invPrint);return}if(!D.biz&&!D.trade)toast('Tip: add your business details in Business settings');assignNo();persist(true);renderSheet();const old=document.title;document.title=(I.kind==='quote'?'Quote_':'Invoice_')+[I.no,slug((I.client&&I.client.name)||'')].filter(Boolean).join('_');const back=()=>{document.title=old;window.removeEventListener('afterprint',back)};window.addEventListener('afterprint',back);setTimeout(back,60000);try{window.print()}catch(e){back();toast('Printing is blocked here.')}}
 // ---------- events ----------
 const inv=$('#inv');
 function onEdit(e){const t=e.target;let ch=false;
- if(t.dataset.f){const k=t.dataset.f;I[k]=t.type==='checkbox'?t.checked:(['hours','rate','discount','markup','fixed'].includes(k)?(t.value===''?0:+t.value):t.value);ch=true;if(k==='date'){if(!I.due)$('#iDue').value=dueOf(I);if(!I.valid)$('#iValid').value=validOf(I)}if(k==='status'&&t.value==='paid'&&!I.paidOn){I.paidOn=today();fill()}if(k==='pmode')fill()}
+ if(t.dataset.pha){const p=(PH[I.id]||[]).find(q=>q.id===t.dataset.pid);if(p){p.area=t.value;phSave()}}
+ else if(t.dataset.phf){const f=t.files&&t.files[0];const id=I.id,pid=t.dataset.pid,k=t.dataset.phf;if(f)shrink(f).then(d=>{const p=(PH[id]||[]).find(q=>q.id===pid);if(!p)return;p[k]=d;PDB.set(id,PH[id]);if(I.id===id){I.np=PH[id].filter(q=>q.b||q.a).length;persist();renderPh()}}).catch(()=>toast('Could not read that photo'))}
+ else if(t.dataset.f){const k=t.dataset.f;I[k]=t.type==='checkbox'?t.checked:(['hours','rate','discount','markup','fixed'].includes(k)?(t.value===''?0:+t.value):t.value);ch=true;if(k==='date'){if(!I.due)$('#iDue').value=dueOf(I);if(!I.valid)$('#iValid').value=validOf(I)}if(k==='status'&&t.value==='paid'&&!I.paidOn){I.paidOn=today();fill()}if(k==='pmode')fill()}
  else if(t.dataset.c){I.client[t.dataset.c]=t.value;ch=true}
  else if(t.dataset.l){const w=I[t.dataset.l][+t.dataset.i];if(w){w[t.dataset.p]=t.dataset.p==='p'?(t.value===''?0:+t.value):t.value;ch=true}}
  else if(t.dataset.e){const q=(I.eq||{})[t.dataset.e];if(q){q.h=t.value===''?0:+t.value;q.auto=false;ch=true}}
@@ -1841,6 +1865,8 @@ function onEdit(e){const t=e.target;let ch=false;
 inv.addEventListener('input',onEdit);inv.addEventListener('change',e=>{if(e.target.id==='iCsel'){const c=D.clients[+e.target.value];if(c){applyClient(c);$('#iEvery').value=c.every||'';lists();fill();persist()}e.stopPropagation();return}onEdit(e)});
 inv.addEventListener('keydown',e=>{if(e.target.id==='iCus'&&e.key==='Enter'){e.preventDefault();$('#iCusAdd').click()}e.stopPropagation()});
 inv.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const id=b.id;
+ if(id==='iPhAdd'){loadPh(I.id).then(a=>{a.push({id:nid(),area:'',b:'',a:''});renderPh();const t=$$('#iPh input[type=text]');t[t.length-1].focus()});return}
+ if(b.dataset.phrm){const a=PH[I.id]||[],i=a.findIndex(p=>p.id===b.dataset.phrm);if(i<0)return;if((a[i].b||a[i].a)&&!confirm('Remove this area and its photos?'))return;a.splice(i,1);phSave();renderPh();return}
  if(b.dataset.eq){I.eq=I.eq||{};if(I.eq[b.dataset.eq])delete I.eq[b.dataset.eq];else I.eq[b.dataset.eq]={h:+I.hours||0,auto:true};eqUI();persist();return}
  if(b.dataset.due!==undefined){const c=D.clients[+b.dataset.due];if(c)startFor(c);return}
  if(b.dataset.w!==undefined){const w=D.works[+b.dataset.w],i=I.works.findIndex(x=>x.t===w.t);if(i>=0)I.works.splice(i,1);else I.works.push({t:w.t,p:+w.p||0});lists();persist();return}
